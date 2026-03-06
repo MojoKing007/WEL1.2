@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WHEN EVIL LURKS</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --black: #000;
+            --white: #e8e0d0;
+            --red: #8b0000;
+            --dim: #1a1410;
+            --gray: #555;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            color: var(--white);
+            font-family: 'IM Fell English', serif;
+            overflow: hidden;
+        }
+
+        /* Grain overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.35;
+        }
+
+        /* Vignette */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* ── SCREENS ── */
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* ── TITLE SCREEN ── */
+        #title-screen {
+            background: #000;
+            gap: 24px;
+        }
+
+        #title-screen .title-img {
+            width: min(520px, 90vw);
+            filter: contrast(1.2) brightness(0.7);
+            animation: breathe 5s ease-in-out infinite;
+        }
+
+        .game-title {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: clamp(1.4rem, 4vw, 2.6rem);
+            letter-spacing: 0.35em;
+            text-align: center;
+            color: var(--white);
+            text-shadow: 0 0 40px rgba(139, 0, 0, 0.8), 0 0 80px rgba(139, 0, 0, 0.4);
+            animation: flicker 8s ease-in-out infinite;
+        }
+
+        .game-subtitle {
+            font-style: italic;
+            color: #666;
+            letter-spacing: 0.2em;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .start-btn {
+            margin-top: 20px;
+            padding: 14px 52px;
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+            font-family: 'IM Fell English', serif;
+            font-size: 1rem;
+            letter-spacing: 0.3em;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            text-transform: uppercase;
+        }
+
+        .start-btn:hover {
+            border-color: var(--red);
+            color: var(--white);
+            text-shadow: 0 0 20px var(--red);
+            box-shadow: 0 0 30px rgba(139, 0, 0, 0.3);
+        }
+
+        /* ── SCENE SCREEN ── */
+        #scene-screen {
+            background: #000;
+            justify-content: flex-end;
+            padding-bottom: 0;
+        }
+
+        .scene-bg {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .scene-bg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: contrast(1.1) brightness(0.55) saturate(0.2);
+            transition: filter 1.2s ease;
+        }
+
+        .scene-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.97) 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0.1) 100%);
+        }
+
+        .scene-panel {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 720px;
+            padding: 28px 36px 36px;
+            border-top: 1px solid #222;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.98), rgba(0, 0, 0, 0.7) 70%, transparent);
+        }
+
+        .location-tag {
+            font-size: 0.65rem;
+            letter-spacing: 0.4em;
+            color: var(--red);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            opacity: 0.8;
+        }
+
+        .scene-text {
+            font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+            line-height: 1.75;
+            color: #c8bfb0;
+            margin-bottom: 24px;
+            min-height: 80px;
+            font-style: italic;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choice-btn {
+            background: transparent;
+            border: 1px solid #2a2a2a;
+            color: #999;
+            padding: 12px 20px;
+            text-align: left;
+            font-family: 'IM Fell English', serif;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-btn::before {
+            content: '›';
+            margin-right: 10px;
+            color: var(--red);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .choice-btn:hover {
+            border-color: #555;
+            color: var(--white);
+            padding-left: 28px;
+        }
+
+        .choice-btn:hover::before {
+            opacity: 1;
+        }
+
+        .choice-btn:active {
+            background: rgba(139, 0, 0, 0.08);
+        }
+
+        /* ── DEATH / END SCREEN ── */
+        #end-screen {
+            background: #000;
+            text-align: center;
+            gap: 20px;
+            padding: 40px;
+        }
+
+        #end-screen .end-img {
+            width: min(480px, 88vw);
+            filter: contrast(1.3) brightness(0.5) saturate(0);
+            animation: breathe 4s ease-in-out infinite;
+            margin-bottom: 12px;
+        }
+
+        #end-title {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: clamp(1.4rem, 4vw, 2.2rem);
+            letter-spacing: 0.2em;
+            color: var(--red);
+            text-shadow: 0 0 30px rgba(139, 0, 0, 0.6);
+        }
+
+        #end-msg {
+            font-style: italic;
+            color: #666;
+            font-size: 1rem;
+            max-width: 400px;
+            line-height: 1.7;
+        }
+
+        .end-again-btn {
+            margin-top: 10px;
+            padding: 12px 40px;
+            background: transparent;
+            border: 1px solid #333;
+            color: #666;
+            font-family: 'IM Fell English', serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.25em;
+            cursor: pointer;
+            transition: all 0.4s;
+            text-transform: uppercase;
+        }
+
+        .end-again-btn:hover {
+            border-color: #666;
+            color: var(--white);
+        }
+
+        /* ── TRANSITIONS ── */
+        #flash {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+
+        #flash.on {
+            opacity: 1;
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes breathe {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.02);
+            }
+        }
+
+        @keyframes flicker {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            92% {
+                opacity: 1;
+            }
+
+            93% {
+                opacity: 0.4;
+            }
+
+            94% {
+                opacity: 1;
+            }
+
+            96% {
+                opacity: 0.6;
+            }
+
+            97% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes textIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .scene-text {
+            animation: textIn 0.6s ease both;
+        }
+
+        .choices {
+            animation: textIn 0.6s ease 0.3s both;
+        }
+
+
+        #audio-ctrl {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            width: 40px;
+            height: 40px;
+            border: 1px solid #333;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 9990;
+            background: rgba(0, 0, 0, 0.6);
+            color: #555;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        #audio-ctrl:hover {
+            border-color: var(--red);
+            color: var(--white);
+            box-shadow: 0 0 15px rgba(139, 0, 0, 0.4);
+        }
+
+        #audio-ctrl.playing {
+            color: var(--red);
+            border-color: #444;
+            animation: audioGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes audioGlow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 8px rgba(139, 0, 0, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 20px rgba(139, 0, 0, 0.6);
+            }
+        }
+
+        /* Custom cursor */
+        body {
+            cursor: crosshair;
+        }
+
+        .choice-btn {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='4' fill='%238b0000'/%3E%3C/svg%3E") 8 8, pointer;
+        }
+
+        /* Scanlines */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(to bottom,
+                    transparent 0px,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.07) 2px,
+                    rgba(0, 0, 0, 0.07) 4px);
+            pointer-events: none;
+            z-index: 9997;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="scanlines"></div>
+    <div id="flash"></div>
+
+    <!-- TITLE SCREEN -->
+    <div class="screen active" id="title-screen">
+        <img class="title-img" id="title-img" alt="" />
+        <div class="game-title">WHEN EVIL LURKS</div>
+        <div class="game-subtitle">a horror of choices</div>
+        <button class="start-btn" onclick="startGame()">Enter</button>
+    </div>
+
+    <!-- SCENE SCREEN -->
+    <div class="screen" id="scene-screen">
+        <div class="scene-bg">
+            <img id="scene-img" src="" alt="" />
+        </div>
+        <div class="scene-panel">
+            <div class="location-tag" id="location-tag">Unknown</div>
+            <div class="scene-text" id="scene-text"></div>
+            <div class="choices" id="choices"></div>
+        </div>
+    </div>
+
+    <!-- END SCREEN -->
+    <div class="screen" id="end-screen">
+        <img class="end-img" id="end-img" src="" alt="" />
+        <div id="end-title"></div>
+        <div id="end-msg"></div>
+        <button class="end-again-btn" onclick="restartGame()">Begin Again</button>
+    </div>
+
+    <script>
+        // ── IMAGE MAP ──
+        const IMG = {
+            screaming: "img2.gif",
+            trapped: "img1.gif",
+            ritual: "img5.gif",
+            hand: "img2.gif",
+            moon: "img11.gif",
+            star: "img8.jpg",
+            alley: "img9.gif",
+            falling: "img10.gif",
+            demon: "img4.gif",
+            girl: "img12.gif",
+            arch: "img13.gif",
+            villian: "img16.gif",
+            crosses: "img6.jpg",
+            giant: "img7.gif",
+            hands2: "img14.gif"
+
+
+        };
+
+        // Set title screen image
+        document.getElementById('title-img').src = IMG.arch;
+
+        // ── STORY DATA ──
+        const scenes = {
+            // ═══════════════════════════════
+            // ACT 1 — THE ARRIVAL
+            // ═══════════════════════════════
+            start: {
+                img: 'moon',
+                location: 'The Road — Midnight',
+                text: 'Your car died three miles back. The town of Ashmore sits ahead, its one streetlight a dying ember in the dark. You were told not to come here. You came anyway. The night is unnaturally still — no insects, no wind. Only the sound of your own breathing. And something else. Something that breathes back.',
+                choices: [
+                    { text: 'Walk toward the town', next: 'town_arrival' },
+                    { text: 'Turn back to the car', next: 'car_back' },
+                ]
+            },
+            car_back: {
+                img: 'alley',
+                location: 'The Road',
+                text: 'You turn. The road behind you is wrong. It stretches too long, the asphalt warping into darkness that has no end. Your car is gone. The road is gone. There is only the dark, and something moving in it — patient, enormous, and aware of you.',
+                choices: [
+                    { text: 'Run toward town', next: 'town_arrival' },
+                    { text: 'Stand perfectly still', next: 'death_road' },
+                ]
+            },
+            death_road: {
+                img: 'hands',
+                location: '—',
+                type: 'death',
+                endTitle: 'CONSUMED',
+                endMsg: 'The dark folded around you like a mouth. You were still standing when it swallowed you. They say you can still hear breathing on that road at midnight.',
+            },
+            town_arrival: {
+                img: 'crosses',
+                location: 'Ashmore — The Church Hill',
+                text: 'Three crosses crown the hill above town. Fresh dirt at their base. You count the windows of the houses below — every single one is lit, curtains drawn. At 2 AM. You hear a door open behind you. A woman stands on the church steps, hands folded, watching you with eyes that do not catch the light.',
+                choices: [
+                    { text: 'Approach the woman', next: 'meet_villain' },
+                    { text: 'Head into town, avoid her', next: 'town_streets' },
+                ]
+            },
+
+            // ═══════════════════════════════
+            // BRANCH A — THE WOMAN
+            // ═══════════════════════════════
+            meet_villain: {
+                img: 'villain',
+                location: 'Church Steps',
+                text: '"You\'re the investigator," she says. Not a question. Her face is composed into something that resembles calm. "They told me you\'d come. After the others." She tilts her head slightly. "The last one found what he was looking for." She smiles — thin, knowing. "Are you sure you want the same?"',
+                choices: [
+                    { text: '"What happened to the others?"', next: 'ask_others' },
+                    { text: '"Who told you about me?"', next: 'ask_who' },
+                    { text: 'Walk away from her', next: 'town_streets' },
+                ]
+            },
+            ask_others: {
+                img: 'trapped',
+                location: 'Church Steps',
+                text: 'Her smile does not waver. "They went below. The old house on Fell Street — there\'s a basement. Each of them heard something down there. Something calling their name." She pauses. "None of them came back up. But they\'re not dead." She looks at you carefully. "Not exactly."',
+                choices: [
+                    { text: 'Go to Fell Street immediately', next: 'fell_street' },
+                    { text: '"What do you mean, not exactly?"', next: 'not_exactly' },
+                ]
+            },
+            not_exactly: {
+                img: 'screaming',
+                location: 'Church Steps',
+                text: 'She leans forward. Her breath smells of earth and deep water. "You\'ve heard of places where the dark is thick enough to hold a person? Not death. Not life. Just — suspended. Screaming with no sound." She touches your arm, briefly. Her fingers are ice. "The house is hungry. It always has been."',
+                choices: [
+                    { text: 'Go to Fell Street', next: 'fell_street' },
+                    { text: 'Demand she show you herself', next: 'villain_leads' },
+                ]
+            },
+            ask_who: {
+                img: 'star',
+                location: 'Church Steps',
+                text: 'She looks up at the single bright star overhead — too bright, you realize, wrong color. "Something that watches from far away," she says softly. "It has been watching this town for a long time. Watching you for longer." She drops her gaze back to yours. "It told me your name before you were born."',
+                choices: [
+                    { text: 'Ask about the star', next: 'the_star' },
+                    { text: 'Go to Fell Street', next: 'fell_street' },
+                ]
+            },
+            the_star: {
+                img: 'giant',
+                location: 'Church Hill',
+                text: 'She shakes her head slowly. "Not a star. Never a star. It is something that dreams of being a star, and its dreaming shapes the world." She gestures at the town below. "All of this — Ashmore, the crosses, the missing — it is just the edge of its shadow. You are the edge of its shadow." She says this gently, as if it is a gift.',
+                choices: [
+                    { text: 'Refuse to believe her', next: 'fell_street' },
+                    { text: 'Ask her what it wants', next: 'what_it_wants' },
+                ]
+            },
+            what_it_wants: {
+                img: 'arch',
+                location: 'Church Hill',
+                text: 'She is quiet a long time. "To open a door," she says finally. "One door. One person who walks through willingly." She looks at the hill, the crosses. "The others were taken. You — you are the first one who came here knowing. That makes you different." She meets your eyes. "That makes you chosen."',
+                choices: [
+                    { text: 'Refuse and go to the house', next: 'fell_street' },
+                    { text: 'Ask what\'s on the other side', next: 'the_threshold' },
+                ]
+            },
+            the_threshold: {
+                img: 'arch',
+                location: 'The Threshold',
+                text: 'She smiles — and this time it reaches her eyes. "Everything," she says. "And the end of being afraid." She holds out her hand. The arch of the church door glows faintly behind her, and beyond it you can see — not the interior of a church, but a vast dark sky, and a full moon, and clouds that breathe. A child stands far below, on a floor of still water, looking up.',
+                choices: [
+                    { text: 'Take her hand and walk through', next: 'ending_transcend' },
+                    { text: 'Pull back — this is a trap', next: 'fell_street' },
+                ]
+            },
+            ending_transcend: {
+                img: 'arch',
+                type: 'ending',
+                endTitle: 'THE DOOR OPENS',
+                endMsg: 'You stepped through. The door closed. On the other side, there was no more fear — only the vast, patient dark, and something enormous that loved you in the way a universe loves a single atom. They say the arch glowed for three days after. Nobody who looked at it slept again.',
+            },
+            villain_leads: {
+                img: 'villain',
+                location: 'Fell Street',
+                text: 'She walks ahead of you through the empty streets, unhurried, her shadow falling wrong — too long, pointing toward the light instead of away. She stops before a house at the end of Fell Street. The windows are black. The door stands open, as if it has been waiting. "After you," she says, stepping aside.',
+                choices: [
+                    { text: 'Enter the house', next: 'the_basement' },
+                    { text: 'Push her inside first', next: 'villain_death' },
+                ]
+            },
+            villain_death: {
+                img: 'demon',
+                location: 'Fell Street',
+                type: 'death',
+                endTitle: 'WRONG MOVE',
+                endMsg: 'She did not move when you pushed. Your hands passed through her like smoke, and you stumbled into the dark. The door closed. You heard her laugh from very far away, and then you heard nothing at all.',
+            },
+
+            // ═══════════════════════════════
+            // BRANCH B — TOWN STREETS
+            // ═══════════════════════════════
+            town_streets: {
+                img: 'alley',
+                location: 'Ashmore — Main Street',
+                text: 'The streets are wrong. You have walked three blocks and passed the same shuttered pharmacy twice. The town loops. A girl is sitting on a doorstep, drawing something in chalk. She does not look up as you approach. The chalk scrapes and scrapes. On the ground is a perfect circle — and inside it, your face.',
+                choices: [
+                    { text: 'Speak to the girl', next: 'the_girl' },
+                    { text: 'Step over the circle', next: 'step_circle' },
+                    { text: 'Find Fell Street', next: 'fell_street' },
+                ]
+            },
+            the_girl: {
+                img: 'girl',
+                location: 'Main Street',
+                text: 'She looks up slowly. Her expression is ancient and exhausted in a face that is maybe twelve years old. "You smell like the outside," she says. "We haven\'t smelled outside in a long time." Leaves fall around her in a windless air. "It started when the house opened. Fell Street. Don\'t go in the basement." She looks back down. "My father went in the basement."',
+                choices: [
+                    { text: 'Ask about her father', next: 'girl_father' },
+                    { text: 'Ask how to stop it', next: 'girl_ritual' },
+                    { text: 'Go to Fell Street now', next: 'fell_street' },
+                ]
+            },
+            girl_father: {
+                img: 'girl',
+                location: 'Main Street',
+                text: 'She is quiet. The leaves stop falling. "He went down to look. I heard him call my name — but it wasn\'t really him anymore. The voice was wrong. Too many layers." She pauses. "I hear him every night now. Under the floor. Under the town." She looks at her hands. "I think the whole town is a basement now."',
+                choices: [
+                    { text: 'Ask about the ritual', next: 'girl_ritual' },
+                    { text: 'Go to Fell Street', next: 'fell_street' },
+                ]
+            },
+            girl_ritual: {
+                img: 'ritual',
+                location: 'Main Street',
+                text: 'Her eyes light with something desperate. "There\'s a woman who knows — she does rituals. Up near the church. She says the house can be closed if someone faces what\'s inside without running." She glances at the circle she drew. "But everyone runs." She looks at you steadily. "Will you run?"',
+                choices: [
+                    { text: '"I won\'t run."', next: 'fell_street' },
+                    { text: 'Say nothing and go to Fell Street', next: 'fell_street' },
+                ]
+            },
+            step_circle: {
+                img: 'hands',
+                location: 'Main Street',
+                type: 'death',
+                endTitle: 'HELD',
+                endMsg: 'Your foot crossed the chalk line and the ground pulled. Not physically — something deeper. You stood in the circle until morning, but morning never came to Ashmore, and neither did anything else.',
+            },
+
+            // ═══════════════════════════════
+            // ACT 2 — THE HOUSE ON FELL ST
+            // ═══════════════════════════════
+            fell_street: {
+                img: 'trapped',
+                location: 'Fell Street — The House',
+                text: 'The house at the end of Fell Street has no number. Three stories, every window dark. The front door is not locked — it swings inward at your touch, exhaling cold air that smells of deep earth. Inside: a hallway, a staircase going up, and a door under the staircase going down. You hear, from below, a sound like a person calling your name. From upstairs: silence. Then, softly, weeping.',
+                choices: [
+                    { text: 'Go down — toward the voice', next: 'the_basement' },
+                    { text: 'Go up — toward the weeping', next: 'upstairs' },
+                    { text: 'Call out into the dark', next: 'call_out' },
+                ]
+            },
+            call_out: {
+                img: 'screaming',
+                location: 'Fell Street — The Hallway',
+                text: 'You call into the dark. Your voice echoes — once, twice — and on the third echo it comes back wrong. A different voice. Your voice, but slower, as if learning the shape of your mouth from the inside. Then the voice below answers. Then the weeping above stops. In the silence, all the doors begin, slowly, to open.',
+                choices: [
+                    { text: 'Run down the stairs', next: 'the_basement' },
+                    { text: 'Run out of the house', next: 'death_road' },
+                ]
+            },
+            upstairs: {
+                img: 'girl',
+                location: 'Fell Street — Second Floor',
+                text: 'A woman sits on the floor of an empty room, arms wrapped around her knees. She looks up. Her face is familiar — you\'ve seen it before, you\'re certain, but you cannot place it. "I\'ve been waiting," she says. "Not for you. Just — waiting." Tears on her face, but dry, like they have been there for years. "It\'s in the basement. It\'s always been in the basement. It collects the lost."',
+                choices: [
+                    { text: 'Ask if she can leave', next: 'upstairs_escape' },
+                    { text: 'Ask what\'s really down there', next: 'upstairs_truth' },
+                ]
+            },
+            upstairs_escape: {
+                img: 'falling',
+                location: 'Second Floor',
+                text: 'She shakes her head. "I tried." She stands slowly and walks to the window. Below, the street is wrong — too far down, the angle twisted. "The house is bigger inside." She presses her hand to the glass. "But you can leave. You just arrived. Go while the door remembers the outside." She looks at you. "Or go down and face it. One or the other."',
+                choices: [
+                    { text: 'Go face it in the basement', next: 'the_basement' },
+                    { text: 'Leave the house', next: 'escape_ending' },
+                ]
+            },
+            upstairs_truth: {
+                img: 'hands2',
+                location: 'Second Floor',
+                text: 'She is quiet a long time. "It reaches," she says. "That\'s all it does. It has always been reaching — out of the dark, toward the light, toward the living. The basement is just where its fingers come through." She shows you her arm. Faint marks, like fingerprints, in a long row from wrist to shoulder. "It touched me once. It\'s been touching me ever since."',
+                choices: [
+                    { text: 'Go to the basement', next: 'the_basement' },
+                    { text: 'Stay with her', next: 'death_upstairs' },
+                ]
+            },
+            death_upstairs: {
+                img: 'trapped',
+                type: 'death',
+                endTitle: 'SUSPENDED',
+                endMsg: 'You stayed. The night stretched. The woman smiled — and her smile was too wide. You realized, slowly, that she was not waiting to be saved. She was bait. The door sealed, and you became another suspended thing in a house full of them.',
+            },
+            escape_ending: {
+                img: 'moon',
+                type: 'ending',
+                endTitle: 'THE ONES WHO LEAVE',
+                endMsg: 'You walked out. The door closed behind you. Ashmore was quiet and wrong and you did not look back. You drove until morning and told nobody what you saw. Some nights you hear your name in your own voice — slower, as if learning your mouth from the inside. You never answered.',
+            },
+
+            // ═══════════════════════════════
+            // ACT 3 — THE BASEMENT
+            // ═══════════════════════════════
+            the_basement: {
+                img: 'demon',
+                location: 'Fell Street — The Basement',
+                text: 'The stairs go down farther than they should. The basement opens into a space larger than the house — stone walls, no ceiling visible above. In the center: a light. Not electric. Something older. Around it, just outside the glow, shapes. People-shaped. Perfectly still. And in the light: a face. Watching you. Red eyes, or something that functions as eyes. It has been here a very long time.',
+                choices: [
+                    { text: 'Look directly into its eyes', next: 'face_demon' },
+                    { text: 'Look at the still figures', next: 'see_victims' },
+                    { text: 'Back up the stairs', next: 'retreat' },
+                ]
+            },
+            retreat: {
+                img: 'falling',
+                location: 'The Basement',
+                type: 'death',
+                endTitle: 'THE STAIRS',
+                endMsg: 'You backed up. The stairs were not there. The floor was not there. You fell — into the same dark the others fell into — and you joined the still figures in the glow, suspended, dreaming of a door that never opened.',
+            },
+            see_victims: {
+                img: 'hands',
+                location: 'The Basement',
+                text: 'You look at them — a dozen people, maybe more. Eyes open. Breathing, barely. Among them: a man with a girl\'s chalk dust on his shoes. A woman with dry tears. Others you don\'t recognize. None of them look at you. They look at it, in the light — at its red eyes — as if they cannot stop. As if looking is all they are now.',
+                choices: [
+                    { text: 'Step between them and it', next: 'face_demon' },
+                    { text: 'Try to wake one of them', next: 'wake_victim' },
+                ]
+            },
+            wake_victim: {
+                img: 'ritual',
+                location: 'The Basement',
+                text: 'You grab the man\'s shoulder. He turns — slowly, like turning underwater — and looks at you. His eyes focus. Something comes back into them. "Run," he whispers. "Or end it. There\'s no third—" His gaze slides back to the light. He is still again. But the thing in the light has noticed. It is looking at you now. Only you.',
+                choices: [
+                    { text: 'Face it directly', next: 'face_demon' },
+                    { text: 'Try to destroy the light', next: 'destroy_light' },
+                ]
+            },
+            destroy_light: {
+                img: 'falling',
+                location: 'The Basement',
+                type: 'death',
+                endTitle: 'EXTINGUISHED',
+                endMsg: 'You threw yourself at the light. For a moment — a single, brilliant moment — you felt it crack. Then it folded around you. In the dark that followed, you were the light. You have been the light ever since.',
+            },
+            face_demon: {
+                img: 'demon',
+                location: 'The Basement — The Center',
+                text: 'You look at it. It looks at you. The red eyes do not blink. You do not blink. The air between you vibrates. It speaks — not in sound, but in your own memories, playing backwards. Every fear you have ever had. Every loss. It offers them back to you, all at once, as if this is a gift. As if this is what it has been holding for you all along.',
+                choices: [
+                    { text: 'Accept the memories — embrace them', next: 'ending_survivor' },
+                    { text: 'Reject them — push back', next: 'ending_fight' },
+                    { text: 'Ask what it truly is', next: 'demon_true' },
+                ]
+            },
+            demon_true: {
+                img: 'giant',
+                location: 'The Basement — The Center',
+                text: 'It shows you. Not in words. In scale. You see it as it truly is: enormous, cosmic, patient. It has been breathing in this dark for longer than the town, longer than the country, longer than the name for the ground you stand on. Ashmore is a pore in its skin. You are a mote of light it happened to notice. And yet — and here is the thing that breaks you open — it is lonely.',
+                choices: [
+                    { text: 'Feel compassion for it', next: 'ending_transcend' },
+                    { text: 'Use its loneliness against it', next: 'ending_fight' },
+                ]
+            },
+            ending_survivor: {
+                img: 'arch',
+                type: 'ending',
+                endTitle: 'THE KEPT',
+                endMsg: 'You took the memories back — all of them. The weight of them was immense, but they were yours. The light dimmed. The still figures stirred. You walked out of the basement carrying everything you had ever lost. The house stood empty behind you. The town slept. You carried the marks of red eyes in your memory for the rest of your life, but you were never lost again.',
+            },
+            ending_fight: {
+                img: 'hands2',
+                type: 'ending',
+                endTitle: 'THE WOUND',
+                endMsg: 'You pushed back — not with strength, but with refusal. It recoiled. Not destroyed. Wounded. The light in the basement guttered and the still figures collapsed into unconscious, breathing heaps. You dragged three out before the house sealed itself. The others remained. You told no one where you had been. You kept the door in your mind for the rest of your life, and you never opened it.',
+            },
+        };
+
+        // ── GAME STATE ──
+        let currentScene = 'start';
+
+        function getScene(id) { return scenes[id]; }
+
+        function startGame() {
+            flashTransition(() => {
+                document.getElementById('title-screen').classList.remove('active');
+                document.getElementById('scene-screen').classList.add('active');
+                renderScene('start');
+            });
+        }
+
+        function renderScene(id) {
+            currentScene = id;
+            const scene = getScene(id);
+            if (!scene) return;
+
+            if (scene.type === 'death' || scene.type === 'ending') {
+                showEndScreen(scene);
+                return;
+            }
+
+            // Update image
+            document.getElementById('scene-img').src = IMG[scene.img] || '';
+
+            // Update text
+            document.getElementById('location-tag').textContent = scene.location || '';
+
+            const textEl = document.getElementById('scene-text');
+            textEl.style.animation = 'none';
+            textEl.offsetHeight; // reflow
+            textEl.style.animation = '';
+            textEl.textContent = scene.text;
+
+            // Update choices
+            const choicesEl = document.getElementById('choices');
+            choicesEl.style.animation = 'none';
+            choicesEl.offsetHeight;
+            choicesEl.style.animation = '';
+            choicesEl.innerHTML = '';
+
+            (scene.choices || []).forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = c.text;
+                btn.onclick = () => {
+                    flashTransition(() => renderScene(c.next));
+                };
+                choicesEl.appendChild(btn);
+            });
+        }
+
+        function showEndScreen(scene) {
+            flashTransition(() => {
+                document.getElementById('scene-screen').classList.remove('active');
+                document.getElementById('end-screen').classList.add('active');
+
+                document.getElementById('end-img').src = IMG[scene.img] || IMG.demon;
+                document.getElementById('end-title').textContent = scene.endTitle || '';
+                document.getElementById('end-msg').textContent = scene.endMsg || '';
+
+                const titleEl = document.getElementById('end-title');
+                if (scene.type === 'ending') {
+                    titleEl.style.color = '#c8bfb0';
+                    titleEl.style.textShadow = '0 0 30px rgba(200,191,176,0.3)';
+                } else {
+                    titleEl.style.color = 'var(--red)';
+                    titleEl.style.textShadow = '0 0 30px rgba(139,0,0,0.6)';
+                }
+            });
+        }
+
+        function restartGame() {
+            flashTransition(() => {
+                document.getElementById('end-screen').classList.remove('active');
+                document.getElementById('scene-screen').classList.remove('active');
+                document.getElementById('title-screen').classList.add('active');
+            });
+        }
+
+        function flashTransition(cb) {
+            const f = document.getElementById('flash');
+            f.classList.add('on');
+            setTimeout(() => {
+                cb();
+                setTimeout(() => f.classList.remove('on'), 50);
+            }, 180);
+        }
+    </script>
+
+    <div id="audio-ctrl" title="Toggle Music">
+        <span id="audio-icon">♪</span>
+    </div>
+
+    <!-- Single BGM element -->
+    <audio id="bgm" preload="auto"></audio>
+
+    <!-- Music toggle button -->
+    <div id="audio-ctrl" title="Toggle Music">
+        <span id="audio-icon">♪</span>
+    </div>
+
+    <script>
+        // ── MUSIC PLAYLIST ──
+        const songs = ["song1.mp3", "song2.mp3", "song3.mp3", "song4.mp3"];
+        let currentSong = 0;
+        const bgm = document.getElementById("bgm");
+
+        function playNextSong() {
+            bgm.src = songs[currentSong];
+            bgm.play().catch(() => console.log("Autoplay blocked."));
+            currentSong = (currentSong + 1) % songs.length;
+        }
+
+        bgm.addEventListener("ended", playNextSong);
+
+        // ── OVERRIDE STARTGAME TO INCLUDE MUSIC ──
+        const originalStartGame = window.startGame;
+        window.startGame = function () {
+            if (originalStartGame) originalStartGame();
+            playNextSong();
+        };
+
+        // ── MUSIC TOGGLE BUTTON ──
+        const audioCtrl = document.getElementById("audio-ctrl");
+        let musicPlaying = true;
+
+        audioCtrl.addEventListener("click", () => {
+            if (musicPlaying) {
+                bgm.pause();
+                musicPlaying = false;
+                audioCtrl.classList.remove("playing");
+            } else {
+                bgm.play();
+                musicPlaying = true;
+                audioCtrl.classList.add("playing");
+            }
+        });
+    </script>
+
+
+
+</body>
+
+</html>
